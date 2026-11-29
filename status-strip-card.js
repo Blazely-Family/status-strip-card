@@ -9,10 +9,10 @@
  * See README.md for the config reference.
  */
 
-const VERSION = "0.13.3";
+const VERSION = "0.13.4";
 
 const COLOURS = {
-  yellow: { bg: "#ffb300", fg: "#1c1d21" },   // sunflower, matching the theme's active colour
+  yellow: { bg: "#ffb300", fg: "var(--blazely-active-icon-color, #1c1d21)" },   // sunflower, matching the theme's active colour
   green: { bg: "#43a047", fg: "#f1f8f1" },
   blue: { bg: "#3a7ca5", fg: "#f2f8fc" },
   grey: { bg: "rgba(158, 158, 158, 0.35)", fg: "#eaebee" },
@@ -410,23 +410,23 @@ ha-icon.hum { color: #4aa3ff; }
 .glow ha-icon { color: #ffd54f; filter: drop-shadow(0 0 3px rgba(255, 200, 80, 0.95)) drop-shadow(0 0 6px rgba(255, 180, 60, 0.6)); }
 .weather {
   flex: 1 1 0; min-width: 0; height: 36px; position: relative; overflow: hidden; display: flex; align-items: center;
-  gap: 6px; padding: 0 10px; box-sizing: border-box; border-radius: 12px; background: #ffeb3b; color: #000;
+  gap: 6px; padding: 0 10px; box-sizing: border-box; border-radius: 12px; background: #ffeb3b; color: var(--blazely-active-icon-color, #1c1d21);
   --mdc-icon-size: 20px;
 }
 .weather::before {
   content: ""; position: absolute; inset: 0; padding: 4px; border-radius: inherit; pointer-events: none;
-  background: repeating-linear-gradient(45deg, rgba(0, 0, 0, 0) 0 9px, #000 9px 18px);
+  background: repeating-linear-gradient(45deg, rgba(0, 0, 0, 0) 0 9px, var(--blazely-active-icon-color, #1c1d21) 9px 18px);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor; mask-composite: exclude;
 }
-.weather ha-icon { color: #000; position: relative; z-index: 1; }
+.weather ha-icon { color: var(--blazely-active-icon-color, #1c1d21); position: relative; z-index: 1; }
 .weather .belt {
   flex: 1 1 0; min-width: 0; overflow: hidden;
   -webkit-mask-image: linear-gradient(to right, transparent, #000 6px, #000 calc(100% - 6px), transparent);
   mask-image: linear-gradient(to right, transparent, #000 6px, #000 calc(100% - 6px), transparent);
 }
 .weather .belt span {
-  display: inline-block; white-space: nowrap; color: #000; font-weight: 700; font-size: 15px;
+  display: inline-block; white-space: nowrap; color: var(--blazely-active-icon-color, #1c1d21); font-weight: 700; font-size: 15px;
   animation: belt 45s linear infinite; transform: translate3d(0, 0, 0); -webkit-backface-visibility: hidden;
 }
 @keyframes belt { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
