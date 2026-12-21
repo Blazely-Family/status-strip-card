@@ -29,6 +29,16 @@ status_strip:
     living_room: Living Room
   room_temperature: sensor.{room}_average_temperature   # default
   room_humidity: sensor.{room}_average_humidity         # default
+  # The time at the right end of the strip. In a WallPanel screensaver the
+  # strip drops to the weather bar and shows the time large under its right end.
+  clock:
+    show: true
+    seconds: false       # default
+    ampm: false          # default: no am/pm in 12-hour time
+    size: 300px          # screensaver clock font size
+    opacity: 0.8         # screensaver clock opacity
+  screensaver:
+    only: weather        # weather (default) | left | all
   weather:
     show: { entity: binary_sensor.example_warning_active, state: "on" }
     text: sensor.example_warning_text
@@ -56,6 +66,7 @@ type: custom:status-strip-card
 room: living_room      # optional
 only: weather          # optional: just the weather bar ("left": left pills + weather, no alerts)
 strip: status_strip    # optional: name of the shared block
+mode: screensaver      # optional: pin the look (awake | screensaver), e.g. a night view
 debug: true            # optional: show every pill with sample values
 ```
 
@@ -142,15 +153,21 @@ src/
     show-test.js           does a pill show? (state / not / above / below / any)
     chip-value.js          a chip's text: state, countdown, elapsed, duration
     duration.js            "2h 5m" formatting
+    clock-format.js        the clock's text in the user's locale
   config/                  what the strip should show
     shared-config.js       merges the dashboard's shared block with the card
     room-list.js           reads rooms (list or older map shape)
     room-picker.js         which room this panel is
     draft-promoter.js      moves editor edits into the shared block
+  display/                 which look the strip takes, and keeping time
+    display-mode.js        awake or screensaver (WallPanel), and change events
+    mode-config.js         what each mode shows (screensaver: weather + big clock)
+    clock-ticker.js        updates the clock text each minute without a redraw
   pills/                   one file per thing drawn in the strip
     room-pill.js           room name, temperature, humidity
     status-pill.js         a configured pill: lead chip + value chips
     weather-bar.js         the scrolling weather warning
+    clock-pill.js          the time: small in the strip, big in the screensaver
   card/                    the card element and how it draws
     strip-card.js          the element: config -> room -> layout -> draw
     strip-layout.js        arranges pills left / middle / right
@@ -161,6 +178,7 @@ src/
     pill-lists.js          left / right lists with "+ Add pill"
     pill-panel.js          one collapsible pill and its form
     room-panel.js          one collapsible room and its form
+    clock-panel.js         the clock and screensaver form
     pill-schema.js         the pill form's fields and labels
     pill-form-mapping.js   pill config <-> form data
     editor-styles.js       editor CSS

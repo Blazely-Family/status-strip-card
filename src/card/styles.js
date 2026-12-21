@@ -1,12 +1,12 @@
 /*
- * styles: the strip's CSS (pills, chips, weather bar). Theme variables are
+ * styles: the strip's CSS (pills, chips, weather bar, clock). Theme variables are
  * used where they exist, so the strip follows the dashboard theme.
  * Out: STYLE, a CSS string.
  */
 export const STYLE = `
 /* Fill whatever height the layout gives the card (a sections row is 56px)
    and centre the 38px pills in it. */
-:host { display: flex; align-items: center; height: 100%; min-height: 38px; }
+:host { display: flex; align-items: center; height: 100%; min-height: 38px; overflow: visible; }
 .strip { flex: 1 1 auto; min-width: 0;
   display: flex; align-items: center; gap: 8px; min-height: 38px;
   font-family: var(--ha-font-family-body, var(--paper-font-body1_-_font-family, inherit));
@@ -58,5 +58,17 @@ ha-icon.hum { color: #4aa3ff; }
   display: inline-block; white-space: nowrap; color: var(--blazely-active-icon-color, #1c1d21); font-weight: 700; font-size: 15px;
   animation: belt 45s linear infinite; transform: translate3d(0, 0, 0); -webkit-backface-visibility: hidden;
 }
+/* Clock: a plain time at the right end of the strip; in the screensaver a big
+   time hangs under the strip's right end, top level with the first row below. */
+.strip { position: relative; }
+.clock { background: none; border: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+  padding: 0 2px 0 6px; font-size: var(--status-strip-clock-size, 27px); color: #fff; font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6), 0 1px 2px rgba(0, 0, 0, 0.9); }
+.big-clock { position: absolute; right: 0; top: calc(100% + var(--status-strip-clock-gap, 12px));
+  color: #fff; font-weight: 500; line-height: 0.74; white-space: nowrap; pointer-events: none;
+  font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
+  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.6), 0 2px 4px rgba(0, 0, 0, 0.9);
+  animation: clock-in 250ms ease-out; }
+@keyframes clock-in { from { opacity: 0; } }
 @keyframes belt { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
 `;

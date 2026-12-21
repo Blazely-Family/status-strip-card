@@ -1,0 +1,19 @@
+/*
+ * clock-pill: the time, at the right end of the strip, or large under the
+ * strip's right end in the screensaver.
+ * In: text (from clock-format.js), the clock config ({ show, size, opacity,
+ *     tap? }) and big (true in the screensaver). `size` is the big clock's
+ *     font size (CSS length, default 270px); `opacity` its opacity (0.8).
+ * Out: an HTML string, or "" when the clock is off. Every clock element has
+ *     the class "clock-text" so the ticker can update it without a redraw.
+ */
+import { esc } from "../shared/escape-html.js";
+
+export function clockPill(text, clock, big) {
+  if (!clock || !clock.show) return "";
+  const t = `<span class="clock-text">${esc(text)}</span>`;
+  if (!big) return `<div class="pill clock">${t}</div>`;
+  const size = esc(clock.size || "300px");
+  const opacity = Number.isFinite(+clock.opacity) ? +clock.opacity : 0.8;
+  return `<div class="big-clock" style="font-size:${size};opacity:${opacity}">${t}</div>`;
+}
