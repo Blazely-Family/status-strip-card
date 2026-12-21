@@ -37,6 +37,9 @@ status_strip:
     ampm: false          # default: no am/pm in 12-hour time
     size: 300px          # screensaver clock font size
     opacity: 0.8         # screensaver clock opacity
+    beside:              # optional: clock outside the strip's right end,
+      width: 86px        #   e.g. over a side navbar the strip leaves room for
+      gap: 14px
   screensaver:
     only: weather        # weather (default) | left | all
   weather:

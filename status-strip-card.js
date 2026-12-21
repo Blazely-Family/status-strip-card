@@ -1,7 +1,7 @@
 /* status-strip-card: built from src/ by 'npm run build'. Edit src/, not this file. */
 
 // src/shared/version.js
-var VERSION = "0.14.0";
+var VERSION = "0.14.1";
 
 // src/shared/lovelace.js
 function getLovelace() {
@@ -242,7 +242,12 @@ function weatherBar(hass, w, debug) {
 function clockPill(text, clock, big) {
   if (!clock || !clock.show) return "";
   const t = `<span class="clock-text">${esc(text)}</span>`;
-  if (!big) return `<div class="pill clock">${t}</div>`;
+  if (!big) {
+    const b = clock.beside;
+    if (!b) return `<div class="pill clock">${t}</div>`;
+    const style = `width:${esc(b.width || "86px")};left:calc(100% + ${esc(b.gap || "0px")})`;
+    return `<div class="pill clock beside" style="${style}">${t}</div>`;
+  }
   const size = esc(clock.size || "300px");
   const opacity = Number.isFinite(+clock.opacity) ? +clock.opacity : 0.8;
   return `<div class="big-clock" style="font-size:${size};opacity:${opacity}">${t}</div>`;
@@ -348,6 +353,7 @@ ha-icon.hum { color: #4aa3ff; }
 .clock { background: none; border: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
   padding: 0 2px 0 6px; font-size: var(--status-strip-clock-size, 27px); color: #fff; font-variant-numeric: tabular-nums;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6), 0 1px 2px rgba(0, 0, 0, 0.9); }
+.clock.beside { position: absolute; top: 0; bottom: 0; margin: auto 0; justify-content: center; padding: 0; }
 .big-clock { position: absolute; right: 0; top: calc(100% + var(--status-strip-clock-gap, 12px));
   color: #fff; font-weight: 500; line-height: 0.74; white-space: nowrap; pointer-events: none;
   font-variant-numeric: tabular-nums; letter-spacing: -0.01em;

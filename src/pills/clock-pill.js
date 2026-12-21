@@ -12,7 +12,12 @@ import { esc } from "../shared/escape-html.js";
 export function clockPill(text, clock, big) {
   if (!clock || !clock.show) return "";
   const t = `<span class="clock-text">${esc(text)}</span>`;
-  if (!big) return `<div class="pill clock">${t}</div>`;
+  if (!big) {
+    const b = clock.beside;
+    if (!b) return `<div class="pill clock">${t}</div>`;
+    const style = `width:${esc(b.width || "86px")};left:calc(100% + ${esc(b.gap || "0px")})`;
+    return `<div class="pill clock beside" style="${style}">${t}</div>`;
+  }
   const size = esc(clock.size || "300px");
   const opacity = Number.isFinite(+clock.opacity) ? +clock.opacity : 0.8;
   return `<div class="big-clock" style="font-size:${size};opacity:${opacity}">${t}</div>`;
