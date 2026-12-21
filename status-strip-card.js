@@ -1,7 +1,7 @@
 /* status-strip-card: built from src/ by 'npm run build'. Edit src/, not this file. */
 
 // src/shared/version.js
-var VERSION = "0.13.5";
+var VERSION = "0.14.0";
 
 // src/shared/lovelace.js
 function getLovelace() {
@@ -238,8 +238,18 @@ function weatherBar(hass, w, debug) {
   }
 }
 
+// src/pills/clock-pill.js
+function clockPill(text, clock, big) {
+  if (!clock || !clock.show) return "";
+  const t = `<span class="clock-text">${esc(text)}</span>`;
+  if (!big) return `<div class="pill clock">${t}</div>`;
+  const size = esc(clock.size || "300px");
+  const opacity = Number.isFinite(+clock.opacity) ? +clock.opacity : 0.8;
+  return `<div class="big-clock" style="font-size:${size};opacity:${opacity}">${t}</div>`;
+}
+
 // src/card/strip-layout.js
-function stripLayout(hass, cfg, room) {
+function stripLayout(hass, cfg, room, clock) {
   const debug = !!cfg.debug;
   const onlyWeather = cfg.only === "weather";
   const leftOnly = cfg.only === "left";
@@ -253,7 +263,9 @@ function stripLayout(hass, cfg, room) {
   }
   const weather = weatherBar(hass, cfg.weather, debug);
   const middle = weather || (onlyWeather ? "" : '<div class="spacer"></div>');
-  return `<div class="strip${onlyWeather ? " only-weather" : ""}">${left.join("")}${middle}${right.join("")}</div>`;
+  const time = clockPill(clock, cfg.clock, !!cfg.bigClock);
+  const big = cfg.bigClock ? " big" : "";
+  return `<div class="strip${onlyWeather ? " only-weather" : ""}${big}">${left.join("")}${middle}${right.join("")}${time}</div>`;
 }
 
 // src/card/tap-handler.js
@@ -278,7 +290,7 @@ function handleTap(card, target) {
 var STYLE = `
 /* Fill whatever height the layout gives the card (a sections row is 56px)
    and centre the 38px pills in it. */
-:host { display: flex; align-items: center; height: 100%; min-height: 38px; }
+:host { display: flex; align-items: center; height: 100%; min-height: 38px; overflow: visible; }
 .strip { flex: 1 1 auto; min-width: 0;
   display: flex; align-items: center; gap: 8px; min-height: 38px;
   font-family: var(--ha-font-family-body, var(--paper-font-body1_-_font-family, inherit));
@@ -330,8 +342,87 @@ ha-icon.hum { color: #4aa3ff; }
   display: inline-block; white-space: nowrap; color: var(--blazely-active-icon-color, #1c1d21); font-weight: 700; font-size: 15px;
   animation: belt 45s linear infinite; transform: translate3d(0, 0, 0); -webkit-backface-visibility: hidden;
 }
+/* Clock: a plain time at the right end of the strip; in the screensaver a big
+   time hangs under the strip's right end, top level with the first row below. */
+.strip { position: relative; }
+.clock { background: none; border: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+  padding: 0 2px 0 6px; font-size: var(--status-strip-clock-size, 27px); color: #fff; font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6), 0 1px 2px rgba(0, 0, 0, 0.9); }
+.big-clock { position: absolute; right: 0; top: calc(100% + var(--status-strip-clock-gap, 12px));
+  color: #fff; font-weight: 500; line-height: 0.74; white-space: nowrap; pointer-events: none;
+  font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
+  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.6), 0 2px 4px rgba(0, 0, 0, 0.9);
+  animation: clock-in 250ms ease-out; }
+@keyframes clock-in { from { opacity: 0; } }
 @keyframes belt { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
 `;
+
+// src/display/display-mode.js
+var QUERY = "(wallpanel-screensaver)";
+function screensaverOn(el) {
+  try {
+    if (window.matchMedia && window.matchMedia(QUERY).matches) return true;
+  } catch (e) {
+  }
+  const v = parseFloat(getComputedStyle(el).getPropertyValue("--wallpanel-screensaver"));
+  return v > 0;
+}
+function currentMode(el, cfg) {
+  if (cfg && (cfg.mode === "awake" || cfg.mode === "screensaver")) return cfg.mode;
+  return screensaverOn(el) ? "screensaver" : "awake";
+}
+function watchMode(onChange) {
+  let mq;
+  try {
+    mq = window.matchMedia && window.matchMedia(QUERY);
+  } catch (e) {
+    mq = null;
+  }
+  if (!mq || !mq.addEventListener) return () => {
+  };
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
+
+// src/display/mode-config.js
+function modeConfig(cfg, mode) {
+  if (mode !== "screensaver") return { ...cfg, bigClock: false };
+  const ss = cfg.screensaver || {};
+  const only = ss.only === "all" ? void 0 : ss.only || "weather";
+  return { ...cfg, only, bigClock: true };
+}
+
+// src/display/clock-ticker.js
+function startTicker(getRoot, getText, everySecond) {
+  let timer = null;
+  const step = everySecond ? 1e3 : 6e4;
+  const tick = () => {
+    const root = getRoot();
+    if (root) {
+      const text = getText();
+      root.querySelectorAll(".clock-text").forEach((el) => {
+        if (el.textContent !== text) el.textContent = text;
+      });
+    }
+    timer = setTimeout(tick, step - Date.now() % step + 20);
+  };
+  timer = setTimeout(tick, step - Date.now() % step + 20);
+  return () => clearTimeout(timer);
+}
+
+// src/logic/clock-format.js
+function clockText(date, locale, clock) {
+  const c = clock || {};
+  const lang = locale && locale.language || void 0;
+  const fmt = locale && locale.time_format;
+  const opts = { hour: "numeric", minute: "2-digit" };
+  if (c.seconds) opts.second = "2-digit";
+  if (fmt === "12") opts.hour12 = true;
+  if (fmt === "24") opts.hour12 = false;
+  const parts = new Intl.DateTimeFormat(lang, opts).formatToParts(date);
+  const keep = c.ampm ? parts : parts.filter((p) => p.type !== "dayPeriod");
+  return keep.map((p) => p.value).join("").trim();
+}
 
 // src/card/strip-card.js
 var REDRAW_EVERY_MS = 3e4;
@@ -360,9 +451,22 @@ var StatusStripCard = class extends HTMLElement {
   }
   connectedCallback() {
     this._timer = setInterval(() => this._render(true), REDRAW_EVERY_MS);
+    this._stopMode = watchMode(() => this._render(true));
+    this._stopTicker = startTicker(
+      () => this.shadowRoot,
+      () => this._clockText(),
+      !!(this._cfg && this._cfg.clock && this._cfg.clock.seconds)
+    );
   }
   disconnectedCallback() {
     clearInterval(this._timer);
+    if (this._stopMode) this._stopMode();
+    if (this._stopTicker) this._stopTicker();
+  }
+  _clockText() {
+    const clock = this._cfg && this._cfg.clock;
+    if (!clock || !clock.show || !this._hass) return "";
+    return clockText(/* @__PURE__ */ new Date(), this._hass.locale, clock);
   }
   getCardSize() {
     return 1;
@@ -385,8 +489,10 @@ var StatusStripCard = class extends HTMLElement {
     } catch (e) {
       cfg = this._own;
     }
+    cfg = modeConfig(cfg, currentMode(this, cfg));
+    this._cfg = cfg;
     const room = cfg.only === "weather" ? null : pickRoom(hass, cfg, this._memo);
-    const html = stripLayout(hass, cfg, room);
+    const html = stripLayout(hass, cfg, room, this._clockText());
     if (!force && html === this._sig) return;
     this._sig = html;
     this.shadowRoot.innerHTML = `<style>${STYLE}</style>${html}`;
@@ -712,8 +818,56 @@ function roomPanel(editor, list, r, i) {
   return box;
 }
 
+// src/editor/clock-panel.js
+var SCHEMA = [
+  { name: "show", selector: { boolean: {} } },
+  { name: "seconds", selector: { boolean: {} } },
+  { name: "ampm", selector: { boolean: {} } },
+  { name: "size", selector: { text: {} } },
+  { name: "opacity", selector: { number: { min: 0, max: 1, step: 0.05, mode: "box" } } },
+  {
+    name: "ss_only",
+    selector: {
+      select: {
+        mode: "dropdown",
+        options: [
+          { value: "weather", label: "Weather warning and clock" },
+          { value: "left", label: "Left side, weather and clock" },
+          { value: "all", label: "Everything" }
+        ]
+      }
+    }
+  }
+];
+var LABELS = {
+  show: "Show the time",
+  seconds: "Seconds",
+  ampm: "am/pm",
+  size: "Screensaver clock size (CSS, default 300px)",
+  opacity: "Screensaver clock opacity (default 0.8)",
+  ss_only: "In the screensaver, the strip shows"
+};
+function clockPanel(editor, root, shared) {
+  const h = document.createElement("h3");
+  h.textContent = "Clock and screensaver";
+  root.append(h);
+  const clock = shared.clock || {};
+  const data = { ...clock, ss_only: shared.screensaver && shared.screensaver.only || "weather" };
+  root.append(
+    editor._form(SCHEMA, data, LABELS, (v) => {
+      const next = {};
+      ["show", "seconds", "ampm"].forEach((k) => v[k] && (next[k] = true));
+      if (v.size) next.size = v.size;
+      if (v.opacity !== void 0 && v.opacity !== "") next.opacity = v.opacity;
+      shared.clock = next;
+      shared.screensaver = { only: v.ss_only || "weather" };
+      editor._sharedChanged(false);
+    })
+  );
+}
+
 // src/editor/editor.js
-var SHARED_KEYS = ["left", "right", "debug", "rooms"];
+var SHARED_KEYS = ["left", "right", "debug", "rooms", "clock", "screensaver"];
 var StatusStripCardEditor = class extends HTMLElement {
   constructor() {
     super();
@@ -770,7 +924,8 @@ var StatusStripCardEditor = class extends HTMLElement {
     const rooms = (this._shared.rooms || []).map((r) => ({ value: r.key, label: r.name || r.key }));
     const cardSchema = [
       { name: "room", selector: rooms.length ? { select: { mode: "dropdown", options: rooms } } : { text: {} } },
-      { name: "only", selector: { select: { mode: "dropdown", options: [{ value: "weather", label: "Weather warning only" }, { value: "left", label: "Left side and weather (no alerts)" }] } } }
+      { name: "only", selector: { select: { mode: "dropdown", options: [{ value: "weather", label: "Weather warning only" }, { value: "left", label: "Left side and weather (no alerts)" }] } } },
+      { name: "mode", selector: { select: { mode: "dropdown", options: [{ value: "awake", label: "Always awake look" }, { value: "screensaver", label: "Always screensaver look (big clock)" }] } } }
     ];
     const h1 = document.createElement("h3");
     h1.textContent = "This card";
@@ -778,15 +933,16 @@ var StatusStripCardEditor = class extends HTMLElement {
     root.append(
       this._form(
         cardSchema,
-        { room: this._config.room, only: this._config.only },
-        { room: "Room (for logins that aren't a panel)", only: "Show (empty = full strip)" },
+        { room: this._config.room, only: this._config.only, mode: this._config.mode },
+        { room: "Room (for logins that aren't a panel)", only: "Show (empty = full strip)", mode: "Look (empty = follow the screensaver)" },
         (v) => {
           const c = { ...this._config };
-          ["room", "only"].forEach((k) => v[k] ? c[k] = v[k] : delete c[k]);
+          ["room", "only", "mode"].forEach((k) => v[k] ? c[k] = v[k] : delete c[k]);
           this._fire(c);
         }
       )
     );
+    clockPanel(this, root, this._shared);
     const h2 = document.createElement("h3");
     h2.textContent = "Pills on every strip";
     root.append(h2);

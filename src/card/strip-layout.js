@@ -4,14 +4,17 @@
  * In: hass, the merged config, and the room to show (or null). `only:` trims
  *     the strip: "weather" = just the weather bar; "left" = left pills and the
  *     weather bar, no alerts (e.g. a screensaver). A room with `pills: own`
- *     uses its own left/right lists instead of the shared ones.
+ *     uses its own left/right lists instead of the shared ones. `clock`
+ *     text goes at the right end (or large under the strip when
+ *     cfg.bigClock is set by mode-config.js).
  * Out: the strip's HTML string.
  */
 import { roomPill } from "../pills/room-pill.js";
 import { statusPill } from "../pills/status-pill.js";
 import { weatherBar } from "../pills/weather-bar.js";
+import { clockPill } from "../pills/clock-pill.js";
 
-export function stripLayout(hass, cfg, room) {
+export function stripLayout(hass, cfg, room, clock) {
   const debug = !!cfg.debug;
   const onlyWeather = cfg.only === "weather";
   const leftOnly = cfg.only === "left";
@@ -25,5 +28,7 @@ export function stripLayout(hass, cfg, room) {
   }
   const weather = weatherBar(hass, cfg.weather, debug);
   const middle = weather || (onlyWeather ? "" : '<div class="spacer"></div>');
-  return `<div class="strip${onlyWeather ? " only-weather" : ""}">${left.join("")}${middle}${right.join("")}</div>`;
+  const time = clockPill(clock, cfg.clock, !!cfg.bigClock);
+  const big = cfg.bigClock ? " big" : "";
+  return `<div class="strip${onlyWeather ? " only-weather" : ""}${big}">${left.join("")}${middle}${right.join("")}${time}</div>`;
 }

@@ -1,8 +1,9 @@
 /*
  * strip-card: the <status-strip-card> element. Wiring only: it resolves the
  * config, picks the room, asks strip-layout for the HTML, draws it, and hooks
- * up taps. It redraws when hass changes (only if the HTML changed) and every
- * 30 s (so countdowns tick).
+ * up taps. It redraws when hass changes (only if the HTML changed), every
+ * 30 s (so countdowns tick) and when the display mode changes (awake /
+ * screensaver, see display/). The clock text is kept current by the ticker.
  * In: setConfig(card config), hass. Out: the drawn strip in its shadow root.
  */
 import { resolveConfig } from "../config/shared-config.js";
@@ -11,6 +12,10 @@ import { promoteDraft } from "../config/draft-promoter.js";
 import { stripLayout } from "./strip-layout.js";
 import { handleTap } from "./tap-handler.js";
 import { STYLE } from "./styles.js";
+import { currentMode, watchMode } from "../display/display-mode.js";
+import { modeConfig } from "../display/mode-config.js";
+import { startTicker } from "../display/clock-ticker.js";
+import { clockText } from "../logic/clock-format.js";
 
 const REDRAW_EVERY_MS = 30000;
 
@@ -43,10 +48,24 @@ export class StatusStripCard extends HTMLElement {
 
   connectedCallback() {
     this._timer = setInterval(() => this._render(true), REDRAW_EVERY_MS);
+    this._stopMode = watchMode(() => this._render(true));
+    this._stopTicker = startTicker(
+      () => this.shadowRoot,
+      () => this._clockText(),
+      !!(this._cfg && this._cfg.clock && this._cfg.clock.seconds)
+    );
   }
 
   disconnectedCallback() {
     clearInterval(this._timer);
+    if (this._stopMode) this._stopMode();
+    if (this._stopTicker) this._stopTicker();
+  }
+
+  _clockText() {
+    const clock = this._cfg && this._cfg.clock;
+    if (!clock || !clock.show || !this._hass) return "";
+    return clockText(new Date(), this._hass.locale, clock);
   }
 
   getCardSize() {
@@ -74,8 +93,10 @@ export class StatusStripCard extends HTMLElement {
     } catch (e) {
       cfg = this._own;
     }
+    cfg = modeConfig(cfg, currentMode(this, cfg));
+    this._cfg = cfg;
     const room = cfg.only === "weather" ? null : pickRoom(hass, cfg, this._memo);
-    const html = stripLayout(hass, cfg, room);
+    const html = stripLayout(hass, cfg, room, this._clockText());
     if (!force && html === this._sig) return;
     this._sig = html;
     this.shadowRoot.innerHTML = `<style>${STYLE}</style>${html}`;

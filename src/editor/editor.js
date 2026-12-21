@@ -10,9 +10,10 @@ import { roomList } from "../config/room-list.js";
 import { EDITOR_STYLE } from "./editor-styles.js";
 import { pillLists } from "./pill-lists.js";
 import { roomPanel } from "./room-panel.js";
+import { clockPanel } from "./clock-panel.js";
 
 // The shared-block keys the editor can change.
-const SHARED_KEYS = ["left", "right", "debug", "rooms"];
+const SHARED_KEYS = ["left", "right", "debug", "rooms", "clock", "screensaver"];
 
 export class StatusStripCardEditor extends HTMLElement {
   constructor() {
@@ -81,6 +82,7 @@ export class StatusStripCardEditor extends HTMLElement {
     const cardSchema = [
       { name: "room", selector: rooms.length ? { select: { mode: "dropdown", options: rooms } } : { text: {} } },
       { name: "only", selector: { select: { mode: "dropdown", options: [{ value: "weather", label: "Weather warning only" }, { value: "left", label: "Left side and weather (no alerts)" }] } } },
+      { name: "mode", selector: { select: { mode: "dropdown", options: [{ value: "awake", label: "Always awake look" }, { value: "screensaver", label: "Always screensaver look (big clock)" }] } } },
     ];
     const h1 = document.createElement("h3");
     h1.textContent = "This card";
@@ -88,15 +90,18 @@ export class StatusStripCardEditor extends HTMLElement {
     root.append(
       this._form(
         cardSchema,
-        { room: this._config.room, only: this._config.only },
-        { room: "Room (for logins that aren't a panel)", only: "Show (empty = full strip)" },
+        { room: this._config.room, only: this._config.only, mode: this._config.mode },
+        { room: "Room (for logins that aren't a panel)", only: "Show (empty = full strip)", mode: "Look (empty = follow the screensaver)" },
         (v) => {
           const c = { ...this._config };
-          ["room", "only"].forEach((k) => (v[k] ? (c[k] = v[k]) : delete c[k]));
+          ["room", "only", "mode"].forEach((k) => (v[k] ? (c[k] = v[k]) : delete c[k]));
           this._fire(c);
         }
       )
     );
+
+    // Clock and screensaver (shared).
+    clockPanel(this, root, this._shared);
 
     // Shared pills.
     const h2 = document.createElement("h3");
