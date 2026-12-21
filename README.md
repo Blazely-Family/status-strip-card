@@ -121,3 +121,51 @@ strip) and leaves that pill lit through the dimmed backdrop.
 Styling uses HA theme variables; override with `--status-strip-pill-background`,
 `--status-strip-pill-border`, `--status-strip-pill-radius`,
 `--status-strip-pill-shadow` and `--status-strip-pill-backdrop`.
+
+## How the code is laid out
+
+The code lives in `src/`, one small job per file, each with a header comment
+saying what it takes in and gives back. `npm run build` bundles it into
+`status-strip-card.js`, the single file HACS installs. Edit `src/`, never the
+built file; CI checks the two match.
+
+```
+src/
+  main.js                  entry point: registers the card and its editor
+  shared/                  constants and helpers used everywhere
+    version.js             the version number
+    colours.js             named pill colours
+    empty-states.js        states that mean "no value"
+    escape-html.js         makes text safe for HTML
+    lovelace.js            finds the dashboard config on the page
+  logic/                   pure functions, covered by tests
+    show-test.js           does a pill show? (state / not / above / below / any)
+    chip-value.js          a chip's text: state, countdown, elapsed, duration
+    duration.js            "2h 5m" formatting
+  config/                  what the strip should show
+    shared-config.js       merges the dashboard's shared block with the card
+    room-list.js           reads rooms (list or older map shape)
+    room-picker.js         which room this panel is
+    draft-promoter.js      moves editor edits into the shared block
+  pills/                   one file per thing drawn in the strip
+    room-pill.js           room name, temperature, humidity
+    status-pill.js         a configured pill: lead chip + value chips
+    weather-bar.js         the scrolling weather warning
+  card/                    the card element and how it draws
+    strip-card.js          the element: config -> room -> layout -> draw
+    strip-layout.js        arranges pills left / middle / right
+    tap-handler.js         more-info, navigate, or an HA action
+    styles.js              CSS
+  editor/                  the visual editor
+    editor.js              the element: builds the sections, fires changes
+    pill-lists.js          left / right lists with "+ Add pill"
+    pill-panel.js          one collapsible pill and its form
+    room-panel.js          one collapsible room and its form
+    pill-schema.js         the pill form's fields and labels
+    pill-form-mapping.js   pill config <-> form data
+    editor-styles.js       editor CSS
+test/                      `npm test` (node's built-in test runner)
+```
+
+New behaviour goes in as a new file plugged into the wiring (`strip-layout.js`
+for something drawn in the strip), not as another branch in an existing one.
