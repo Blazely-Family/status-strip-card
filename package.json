@@ -1,0 +1,15 @@
+{
+  "name": "status-strip-card",
+  "version": "0.13.5",
+  "private": true,
+  "description": "A row of status pills for Home Assistant wall panels.",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --format=esm --target=es2020 --legal-comments=none --banner:js=\"/* status-strip-card: built from src/ by 'npm run build'. Edit src/, not this file. */\" --outfile=status-strip-card.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "devDependencies": {
+    "esbuild": "0.24.2"
+  },
+  "license": "MIT"
+}

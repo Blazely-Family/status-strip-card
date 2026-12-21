@@ -1,0 +1,62 @@
+/*
+ * styles: the strip's CSS (pills, chips, weather bar). Theme variables are
+ * used where they exist, so the strip follows the dashboard theme.
+ * Out: STYLE, a CSS string.
+ */
+export const STYLE = `
+/* Fill whatever height the layout gives the card (a sections row is 56px)
+   and centre the 38px pills in it. */
+:host { display: flex; align-items: center; height: 100%; min-height: 38px; }
+.strip { flex: 1 1 auto; min-width: 0;
+  display: flex; align-items: center; gap: 8px; min-height: 38px;
+  font-family: var(--ha-font-family-body, var(--paper-font-body1_-_font-family, inherit));
+}
+.spacer { flex: 1 1 0; min-width: 0; }
+.pill {
+  display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 6px; box-sizing: border-box;
+  border-radius: var(--status-strip-pill-radius, 12px);
+  background: var(--status-strip-pill-background, var(--ha-card-background, var(--card-background-color)));
+  border: 1px solid var(--status-strip-pill-border, var(--ha-card-border-color, var(--divider-color)));
+  box-shadow: var(--status-strip-pill-shadow, var(--frosted-glass-badge-shadow, none));
+  -webkit-backdrop-filter: var(--status-strip-pill-backdrop, var(--ha-card-backdrop-filter, none));
+  backdrop-filter: var(--status-strip-pill-backdrop, var(--ha-card-backdrop-filter, none));
+  color: var(--primary-text-color, #eaebee); font-size: 14px; font-weight: 500; white-space: nowrap;
+}
+.tap { cursor: pointer; }
+.room .name { padding: 0 4px 0 6px; }
+.chip {
+  display: flex; align-items: center; justify-content: center; gap: 4px; height: 26px; min-width: 26px;
+  padding: 0 7px; box-sizing: border-box; border-radius: 8px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --mdc-icon-size: 16px;
+}
+.chip.grey { background: rgba(158, 158, 158, 0.35); color: #eaebee; }
+.chip.tinted { background: color-mix(in srgb, var(--c) 30%, transparent); color: color-mix(in srgb, var(--c) 88%, white); }
+.chip.tinted span { color: color-mix(in srgb, var(--c) 30%, white); }
+ha-icon { display: flex; line-height: 0; }
+.emoji { font-size: 15px; line-height: 1; }
+ha-icon.temp { color: #ff9a3c; }
+ha-icon.hum { color: #4aa3ff; }
+.glow ha-icon { color: #ffd54f; filter: drop-shadow(0 0 3px rgba(255, 200, 80, 0.95)) drop-shadow(0 0 6px rgba(255, 180, 60, 0.6)); }
+.weather {
+  flex: 1 1 0; min-width: 0; height: 36px; position: relative; overflow: hidden; display: flex; align-items: center;
+  gap: 6px; padding: 0 10px; box-sizing: border-box; border-radius: 12px; background: #ffeb3b; color: var(--blazely-active-icon-color, #1c1d21);
+  --mdc-icon-size: 20px;
+}
+.weather::before {
+  content: ""; position: absolute; inset: 0; padding: 4px; border-radius: inherit; pointer-events: none;
+  background: repeating-linear-gradient(45deg, rgba(0, 0, 0, 0) 0 9px, var(--blazely-active-icon-color, #1c1d21) 9px 18px);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+}
+.weather ha-icon { color: var(--blazely-active-icon-color, #1c1d21); position: relative; z-index: 1; }
+.weather .belt {
+  flex: 1 1 0; min-width: 0; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 6px, #000 calc(100% - 6px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 6px, #000 calc(100% - 6px), transparent);
+}
+.weather .belt span {
+  display: inline-block; white-space: nowrap; color: var(--blazely-active-icon-color, #1c1d21); font-weight: 700; font-size: 15px;
+  animation: belt 45s linear infinite; transform: translate3d(0, 0, 0); -webkit-backface-visibility: hidden;
+}
+@keyframes belt { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
+`;
