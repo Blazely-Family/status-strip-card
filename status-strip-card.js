@@ -1,7 +1,7 @@
 /* status-strip-card: built from src/ by 'npm run build'. Edit src/, not this file. */
 
 // src/shared/version.js
-var VERSION = "0.15.0";
+var VERSION = "0.15.1";
 
 // src/shared/lovelace.js
 function getLovelace() {
@@ -348,14 +348,20 @@ ha-icon.hum { color: #4aa3ff; }
   animation: belt 45s linear infinite; transform: translate3d(0, 0, 0); -webkit-backface-visibility: hidden;
 }
 /* Clock: a plain time at the right end of the strip; in the screensaver a big
-   time hangs under the strip's right end, top level with the first row below. */
+   time hangs under the strip's right end, top level with the first row below.
+   The big clock's line height (0.773) puts the top of the digits on the top of
+   its box, so the digits start level with the row below's top edge. For a
+   Roboto-style face: digits rise ~0.73em above the baseline and the font's
+   line box is 0.93em ascent + 0.24em descent, so the baseline lands
+   0.773/2 + (0.93 - 0.24)/2 = 0.73em down. The digits are ~0.74em tall, so a
+   clock as tall as a card below is size = card height / 0.74. */
 .strip { position: relative; }
 .clock { background: none; border: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
   padding: 0 2px 0 6px; font-size: var(--status-strip-clock-size, 27px); color: #fff; font-variant-numeric: tabular-nums;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6), 0 1px 2px rgba(0, 0, 0, 0.9); }
 .clock.beside { position: absolute; top: 0; bottom: 0; margin: auto 0; justify-content: center; padding: 0; }
 .big-clock { position: absolute; right: 0; top: calc(100% + var(--status-strip-clock-gap, 12px));
-  color: #fff; font-weight: 500; line-height: 0.74; white-space: nowrap; pointer-events: none;
+  color: #fff; font-weight: 500; line-height: 0.773; white-space: nowrap; pointer-events: none;
   font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
   text-shadow: 0 4px 16px rgba(0, 0, 0, 0.6), 0 2px 4px rgba(0, 0, 0, 0.9);
   animation: clock-in 250ms ease-out; }

@@ -3,7 +3,7 @@
  * strip's right end in the screensaver.
  * In: text (from clock-format.js), the clock config ({ show, size, opacity,
  *     tap? }) and big (true in the screensaver). `size` is the big clock's
- *     font size (CSS length, default 270px); `opacity` its opacity (0.8).
+ *     font size (CSS length, default 300px; the digits are ~0.74 of it); `opacity` its opacity (0.8).
  * Out: an HTML string, or "" when the clock is off. Every clock element has
  *     the class "clock-text" so the ticker can update it without a redraw.
  */

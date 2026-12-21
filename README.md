@@ -35,7 +35,7 @@ status_strip:
     show: true
     seconds: false       # default
     ampm: false          # default: no am/pm in 12-hour time
-    size: 300px          # screensaver clock font size
+    size: 300px          # screensaver clock font size; the digits are ~0.74 of it and start at the top of the box
     opacity: 0.8         # screensaver clock opacity
     beside:              # optional: clock outside the strip's right end,
       width: 86px        #   e.g. over a side navbar the strip leaves room for
