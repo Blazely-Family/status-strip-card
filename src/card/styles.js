@@ -64,6 +64,7 @@ ha-icon.hum { color: #4aa3ff; }
 .clock { background: none; border: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
   padding: 0 2px 0 6px; font-size: var(--status-strip-clock-size, 27px); color: #fff; font-variant-numeric: tabular-nums;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6), 0 1px 2px rgba(0, 0, 0, 0.9); }
+.clock.beside { position: absolute; top: 0; bottom: 0; margin: auto 0; justify-content: center; padding: 0; }
 .big-clock { position: absolute; right: 0; top: calc(100% + var(--status-strip-clock-gap, 12px));
   color: #fff; font-weight: 500; line-height: 0.74; white-space: nowrap; pointer-events: none;
   font-variant-numeric: tabular-nums; letter-spacing: -0.01em;

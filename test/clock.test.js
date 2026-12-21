@@ -39,3 +39,8 @@ test("clock pill: off unless shown; big one carries size and opacity", () => {
   const big = clockPill("8:05", { show: true, size: "200px", opacity: 0.5 }, true);
   assert.match(big, /font-size:200px;opacity:0.5/);
 });
+
+test("clock pill: beside puts the small clock outside the strip", () => {
+  const p = clockPill("8:05", { show: true, beside: { width: "80px", gap: "10px" } }, false);
+  assert.match(p, /class="pill clock beside" style="width:80px;left:calc\(100% \+ 10px\)"/);
+});
