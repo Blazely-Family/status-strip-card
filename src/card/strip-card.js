@@ -3,7 +3,8 @@
  * config, picks the room, asks strip-layout for the HTML, draws it, and hooks
  * up taps. It redraws when hass changes (only if the HTML changed), every
  * 30 s (so countdowns tick) and when the display mode changes (awake /
- * screensaver, see display/). The clock text is kept current by the ticker.
+ * screensaver, see display/); a warning from before a quiet period stays
+ * hidden (display/quiet-warnings.js). The clock text is kept current by the ticker.
  * In: setConfig(card config), hass. Out: the drawn strip in its shadow root.
  */
 import { resolveConfig } from "../config/shared-config.js";
@@ -14,6 +15,7 @@ import { handleTap } from "./tap-handler.js";
 import { STYLE } from "./styles.js";
 import { currentMode, watchMode } from "../display/display-mode.js";
 import { modeConfig } from "../display/mode-config.js";
+import { quietWarnings } from "../display/quiet-warnings.js";
 import { startTicker } from "../display/clock-ticker.js";
 import { clockText } from "../logic/clock-format.js";
 
@@ -94,6 +96,7 @@ export class StatusStripCard extends HTMLElement {
       cfg = this._own;
     }
     cfg = modeConfig(cfg, currentMode(this, cfg));
+    cfg = quietWarnings(hass, cfg);
     this._cfg = cfg;
     const room = cfg.only === "weather" ? null : pickRoom(hass, cfg, this._memo);
     const html = stripLayout(hass, cfg, room, this._clockText());

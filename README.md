@@ -70,6 +70,9 @@ room: living_room      # optional
 only: weather          # optional: just the weather bar ("left": left pills + weather, no alerts)
 strip: status_strip    # optional: name of the shared block
 mode: screensaver      # optional: pin the look (awake | screensaver), e.g. a night view
+quiet_old_warnings:    # optional: while this show test passes (e.g. the panel is in night mode),
+  entity: sensor.example_panel_mode   # a weather warning that was already up when it began stays
+  state: night                        # hidden; one issued after that still shows
 debug: true            # optional: show every pill with sample values
 ```
 
@@ -165,6 +168,7 @@ src/
   display/                 which look the strip takes, and keeping time
     display-mode.js        awake or screensaver (WallPanel), and change events
     mode-config.js         what each mode shows (screensaver: weather + big clock)
+    quiet-warnings.js      hides a warning older than a quiet period (e.g. night)
     clock-ticker.js        updates the clock text each minute without a redraw
   pills/                   one file per thing drawn in the strip
     room-pill.js           room name, temperature, humidity

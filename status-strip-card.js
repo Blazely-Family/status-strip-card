@@ -1,7 +1,7 @@
 /* status-strip-card: built from src/ by 'npm run build'. Edit src/, not this file. */
 
 // src/shared/version.js
-var VERSION = "0.14.1";
+var VERSION = "0.15.0";
 
 // src/shared/lovelace.js
 function getLovelace() {
@@ -398,6 +398,19 @@ function modeConfig(cfg, mode) {
   return { ...cfg, only, bigClock: true };
 }
 
+// src/display/quiet-warnings.js
+function quietWarnings(hass, cfg) {
+  const q = cfg && cfg.quiet_old_warnings;
+  if (!q || !cfg.weather || !passes(hass, q)) return cfg;
+  const since = hass.states[q.entity];
+  const warning = hass.states[cfg.weather.text];
+  if (!since || !warning) return cfg;
+  const began = Date.parse(since.last_changed);
+  const issued = Date.parse(warning.last_changed);
+  if (issued > began) return cfg;
+  return { ...cfg, weather: void 0 };
+}
+
 // src/display/clock-ticker.js
 function startTicker(getRoot, getText, everySecond) {
   let timer = null;
@@ -496,6 +509,7 @@ var StatusStripCard = class extends HTMLElement {
       cfg = this._own;
     }
     cfg = modeConfig(cfg, currentMode(this, cfg));
+    cfg = quietWarnings(hass, cfg);
     this._cfg = cfg;
     const room = cfg.only === "weather" ? null : pickRoom(hass, cfg, this._memo);
     const html = stripLayout(hass, cfg, room, this._clockText());
