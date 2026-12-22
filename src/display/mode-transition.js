@@ -1,31 +1,33 @@
 /*
  * mode-transition: the animations when the strip changes display mode.
- *   Leaving the screensaver: the big clock fades out while the strip slides
- *   back from its screensaver reach (see screensaver-reach.js). The card
- *   draws the awake strip once that has finished.
+ *   Leaving the screensaver, in two steps so the big clock never moves:
+ *     1. the big clock fades out where it is (FADE_MS);
+ *     2. then the strip slides back from its screensaver reach (SLIDE_MS,
+ *        see screensaver-reach.js).
+ *   The card draws the awake strip once both are done.
  *   After any mode change: the clock now showing (big or small) fades in.
  *   Redraws within one mode never fade, so the clock doesn't blink.
  * In:  leaveScreensaver(host, root): the card element and its shadow root.
  *      fadeInClock(root): the shadow root, after the new mode is drawn.
- * Out: leaveScreensaver returns a Promise that resolves when the slide and
- *      fade are done (LEAVE_MS); fadeInClock returns nothing.
+ * Out: leaveScreensaver returns a Promise that resolves when both steps are
+ *      done; fadeInClock returns nothing.
  */
-export const LEAVE_MS = 300;
+export const FADE_MS = 250;
+export const SLIDE_MS = 300;
 
-export function leaveScreensaver(host, root) {
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+
+export async function leaveScreensaver(host, root) {
   const big = root.querySelector(".big-clock");
   if (big) {
-    big.style.transition = `opacity ${LEAVE_MS}ms ease-in`;
+    big.style.transition = `opacity ${FADE_MS}ms ease-in`;
     big.style.opacity = "0";
+    await wait(FADE_MS);
   }
-  host.style.transition = `margin-right ${LEAVE_MS}ms ease-in-out`;
+  host.style.transition = `margin-right ${SLIDE_MS}ms ease-in-out`;
   host.style.marginRight = "";
-  return new Promise((done) =>
-    setTimeout(() => {
-      host.style.transition = "";
-      done();
-    }, LEAVE_MS)
-  );
+  await wait(SLIDE_MS);
+  host.style.transition = "";
 }
 
 export function fadeInClock(root) {

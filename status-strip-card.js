@@ -1,7 +1,7 @@
 /* status-strip-card: built from src/ by 'npm run build'. Edit src/, not this file. */
 
 // src/shared/version.js
-var VERSION = "0.16.1";
+var VERSION = "0.16.2";
 
 // src/shared/lovelace.js
 function getLovelace() {
@@ -426,21 +426,20 @@ function reachMargin(cfg, mode) {
 }
 
 // src/display/mode-transition.js
-var LEAVE_MS = 300;
-function leaveScreensaver(host, root) {
+var FADE_MS = 250;
+var SLIDE_MS = 300;
+var wait = (ms) => new Promise((done) => setTimeout(done, ms));
+async function leaveScreensaver(host, root) {
   const big = root.querySelector(".big-clock");
   if (big) {
-    big.style.transition = `opacity ${LEAVE_MS}ms ease-in`;
+    big.style.transition = `opacity ${FADE_MS}ms ease-in`;
     big.style.opacity = "0";
+    await wait(FADE_MS);
   }
-  host.style.transition = `margin-right ${LEAVE_MS}ms ease-in-out`;
+  host.style.transition = `margin-right ${SLIDE_MS}ms ease-in-out`;
   host.style.marginRight = "";
-  return new Promise(
-    (done) => setTimeout(() => {
-      host.style.transition = "";
-      done();
-    }, LEAVE_MS)
-  );
+  await wait(SLIDE_MS);
+  host.style.transition = "";
 }
 function fadeInClock(root) {
   const clock = root.querySelector(".big-clock, .clock");
