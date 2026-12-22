@@ -171,6 +171,7 @@ src/
     display-mode.js        awake or screensaver (WallPanel), and change events
     mode-config.js         what each mode shows (screensaver: weather + big clock)
     screensaver-reach.js   how far the strip stretches right in the screensaver
+    mode-transition.js     fades and slides when the mode changes
     quiet-warnings.js      hides a warning older than a quiet period (e.g. night)
     clock-ticker.js        updates the clock text each minute without a redraw
   pills/                   one file per thing drawn in the strip
