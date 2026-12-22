@@ -3,7 +3,8 @@
  * config, picks the room, asks strip-layout for the HTML, draws it, and hooks
  * up taps. It redraws when hass changes (only if the HTML changed), every
  * 30 s (so countdowns tick) and when the display mode changes (awake /
- * screensaver, see display/); a warning from before a quiet period stays
+ * screensaver, see display/; the change itself is animated on the drawn
+ * strip by display/mode-transition.js); a warning from before a quiet period stays
  * hidden (display/quiet-warnings.js). The clock text is kept current by the ticker.
  * In: setConfig(card config), hass. Out: the drawn strip in its shadow root.
  */
@@ -13,11 +14,11 @@ import { promoteDraft } from "../config/draft-promoter.js";
 import { stripLayout } from "./strip-layout.js";
 import { handleTap } from "./tap-handler.js";
 import { STYLE } from "./styles.js";
-import { currentMode, watchMode } from "../display/display-mode.js";
+import { currentMode, watchMode, watchStopping } from "../display/display-mode.js";
 import { modeConfig } from "../display/mode-config.js";
 import { quietWarnings } from "../display/quiet-warnings.js";
 import { reachMargin } from "../display/screensaver-reach.js";
-import { leaveScreensaver, fadeInClock } from "../display/mode-transition.js";
+import { toScreensaver, toAwake } from "../display/mode-transition.js";
 import { startTicker } from "../display/clock-ticker.js";
 import { clockText } from "../logic/clock-format.js";
 
@@ -52,7 +53,16 @@ export class StatusStripCard extends HTMLElement {
 
   connectedCallback() {
     this._timer = setInterval(() => this._render(true), REDRAW_EVERY_MS);
-    this._stopMode = watchMode(() => this._render(true));
+    this._stopMode = watchMode(() => {
+      this._stopping = null;
+      this._render(true);
+    });
+    // The screensaver has started to close: begin the exit now, timed to its fade.
+    this._stopStopping = watchStopping((seconds) => {
+      if (this._mode !== "screensaver") return;
+      this._stopping = Math.round(seconds * 1000);
+      this._render(true);
+    });
     this._stopTicker = startTicker(
       () => this.shadowRoot,
       () => this._clockText(),
@@ -63,6 +73,7 @@ export class StatusStripCard extends HTMLElement {
   disconnectedCallback() {
     clearInterval(this._timer);
     if (this._stopMode) this._stopMode();
+    if (this._stopStopping) this._stopStopping();
     if (this._stopTicker) this._stopTicker();
   }
 
@@ -88,6 +99,19 @@ export class StatusStripCard extends HTMLElement {
     return {};
   }
 
+  // Animate the drawn strip into the new mode, then redraw in that mode.
+  _animate(mode, cfg) {
+    this._busy = true;
+    const reach = cfg.screensaver && cfg.screensaver.reach_right;
+    const root = this.shadowRoot;
+    const run = mode === "screensaver" ? toScreensaver(this, root, reach) : toAwake(this, root, reach, this._stopping || undefined);
+    run.catch(() => {}).then(() => {
+      this._busy = false;
+      this._mode = mode;
+      this._render(true);
+    });
+  }
+
   _render(force) {
     const hass = this._hass;
     if (!hass || !this.shadowRoot) return;
@@ -97,18 +121,11 @@ export class StatusStripCard extends HTMLElement {
     } catch (e) {
       cfg = this._own;
     }
-    const mode = currentMode(this, cfg);
-    if (this._leaving) return;
+    if (this._busy) return; // a mode change is animating; redraw when it ends
+    const mode = this._stopping !== null && this._stopping !== undefined ? "awake" : currentMode(this, cfg);
     const prev = this._mode;
-    if (prev === "screensaver" && mode === "awake") {
-      // Animate out of the screensaver first, then draw the awake strip.
-      this._leaving = true;
-      leaveScreensaver(this, this.shadowRoot).then(() => {
-        this._leaving = false;
-        this._mode = "awake";
-        this._render(true);
-        fadeInClock(this.shadowRoot);
-      });
+    if (prev && prev !== mode && this.shadowRoot.querySelector(".strip")) {
+      this._animate(mode, modeConfig(cfg, mode));
       return;
     }
     this._mode = mode;
@@ -121,7 +138,6 @@ export class StatusStripCard extends HTMLElement {
     if (!force && html === this._sig) return;
     this._sig = html;
     this.shadowRoot.innerHTML = `<style>${STYLE}</style>${html}`;
-    if (prev && prev !== mode) fadeInClock(this.shadowRoot);
     this.shadowRoot.querySelectorAll("[data-tap]").forEach((el) =>
       el.addEventListener("click", (ev) => {
         ev.stopPropagation();

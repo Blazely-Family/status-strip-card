@@ -1,7 +1,7 @@
 /* status-strip-card: built from src/ by 'npm run build'. Edit src/, not this file. */
 
 // src/shared/version.js
-var VERSION = "0.16.2";
+var VERSION = "0.17.0";
 
 // src/shared/lovelace.js
 function getLovelace() {
@@ -250,14 +250,19 @@ function clockPill(text, clock, big) {
   }
   const size = esc(clock.size || "300px");
   const opacity = Number.isFinite(+clock.opacity) ? +clock.opacity : 0.8;
-  return `<div class="big-clock" style="font-size:${size};opacity:${opacity}">${t}</div>`;
+  return `<div class="big-clock" style="font-size:${size};--big-clock-opacity:${opacity}">${t}</div>`;
 }
 
 // src/card/strip-layout.js
+function side(name, items, fold) {
+  if (!items.length) return "";
+  return `<div class="side ${name}"${fold ? " data-fold" : ""}>${items.join("")}</div>`;
+}
 function stripLayout(hass, cfg, room, clock) {
   const debug = !!cfg.debug;
   const onlyWeather = cfg.only === "weather";
   const leftOnly = cfg.only === "left";
+  const fold = cfg.fold || {};
   const left = [];
   const right = [];
   if (!onlyWeather) {
@@ -267,10 +272,13 @@ function stripLayout(hass, cfg, room, clock) {
     if (!leftOnly) for (const p of (own ? room.right : cfg.right) || []) right.push(statusPill(hass, p, debug));
   }
   const weather = weatherBar(hass, cfg.weather, debug);
-  const middle = weather || (onlyWeather ? "" : '<div class="spacer"></div>');
-  const time = clockPill(clock, cfg.clock, !!cfg.bigClock);
-  const big = cfg.bigClock ? " big" : "";
-  return `<div class="strip${onlyWeather ? " only-weather" : ""}${big}">${left.join("")}${middle}${right.join("")}${time}</div>`;
+  const middle = weather || '<div class="spacer"></div>';
+  const small = clockPill(clock, cfg.clock, false);
+  const big = clockPill(clock, cfg.clock, true);
+  const beside = !!(cfg.clock && cfg.clock.beside);
+  const clockSide = small ? side(beside ? "clock-side" : "clock-side inline", [small], true) : "";
+  const ss = cfg.screensaverMode ? " ss" : "";
+  return `<div class="strip${onlyWeather ? " only-weather" : ""}${ss}">${side("left", left, fold.left)}${middle}${side("right", right, fold.right)}${clockSide}${big}</div>`;
 }
 
 // src/card/tap-handler.js
@@ -297,10 +305,17 @@ var STYLE = `
    and centre the 38px pills in it. */
 :host { display: flex; align-items: center; height: 100%; min-height: 38px; overflow: visible; }
 .strip { flex: 1 1 auto; min-width: 0;
-  display: flex; align-items: center; gap: 8px; min-height: 38px;
+  display: flex; align-items: center; gap: 0; min-height: 38px;
   font-family: var(--ha-font-family-body, var(--paper-font-body1_-_font-family, inherit));
 }
 .spacer { flex: 1 1 0; min-width: 0; }
+/* Side groups: spacing lives in their padding (not the strip's gap) so a
+   folded group takes no room at all. In the screensaver (.ss) the groups
+   marked data-fold fold to nothing; mode-transition.js animates the change. */
+.side { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; min-width: 0; box-sizing: border-box; }
+.side.left { padding-right: 8px; }
+.side.right, .side.clock-side.inline { padding-left: 8px; }
+.strip.ss .side[data-fold] { width: 0; padding: 0; opacity: 0; overflow: hidden; pointer-events: none; }
 .pill {
   display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 6px; box-sizing: border-box;
   border-radius: var(--status-strip-pill-radius, 12px);
@@ -363,20 +378,26 @@ ha-icon.hum { color: #4aa3ff; }
 .big-clock { position: absolute; right: 0; top: calc(100% + var(--status-strip-clock-gap, 12px));
   color: #fff; font-weight: 500; line-height: 0.773; white-space: nowrap; pointer-events: none;
   font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
-  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.6), 0 2px 4px rgba(0, 0, 0, 0.9); }
-/* Added by mode-transition.js only when the mode changes, so redraws don't blink. */
-.fade-in { animation: clock-in 250ms ease-out; }
-@keyframes clock-in { from { opacity: 0; } }
+  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.6), 0 2px 4px rgba(0, 0, 0, 0.9);
+  opacity: 0; }
+.strip.ss .big-clock { opacity: var(--big-clock-opacity, 0.8); }
 @keyframes belt { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
 `;
 
 // src/display/display-mode.js
 var QUERY = "(wallpanel-screensaver)";
-function screensaverOn(el) {
+var STOPPING = "wallpanel-screensaver-stopping";
+function forkQuery() {
   try {
-    if (window.matchMedia && window.matchMedia(QUERY).matches) return true;
+    const mq = window.matchMedia && window.matchMedia(QUERY);
+    return mq && mq.media === QUERY ? mq : null;
   } catch (e) {
+    return null;
   }
+}
+function screensaverOn(el) {
+  const mq = forkQuery();
+  if (mq) return mq.matches;
   const v = parseFloat(getComputedStyle(el).getPropertyValue("--wallpanel-screensaver"));
   return v > 0;
 }
@@ -385,24 +406,27 @@ function currentMode(el, cfg) {
   return screensaverOn(el) ? "screensaver" : "awake";
 }
 function watchMode(onChange) {
-  let mq;
-  try {
-    mq = window.matchMedia && window.matchMedia(QUERY);
-  } catch (e) {
-    mq = null;
-  }
+  const mq = forkQuery();
   if (!mq || !mq.addEventListener) return () => {
   };
   mq.addEventListener("change", onChange);
   return () => mq.removeEventListener("change", onChange);
 }
+function watchStopping(onStop) {
+  const handler = (ev) => onStop(Number(ev && ev.detail && ev.detail.switchTime) || 0);
+  window.addEventListener(STOPPING, handler);
+  return () => window.removeEventListener(STOPPING, handler);
+}
 
 // src/display/mode-config.js
 function modeConfig(cfg, mode) {
-  if (mode !== "screensaver") return { ...cfg, bigClock: false };
   const ss = cfg.screensaver || {};
-  const only = ss.only === "all" ? void 0 : ss.only || "weather";
-  return { ...cfg, only, bigClock: true };
+  const only = ss.only || "weather";
+  return {
+    ...cfg,
+    screensaverMode: mode === "screensaver",
+    fold: { left: only === "weather", right: only !== "all" }
+  };
 }
 
 // src/display/quiet-warnings.js
@@ -426,24 +450,65 @@ function reachMargin(cfg, mode) {
 }
 
 // src/display/mode-transition.js
-var FADE_MS = 250;
-var SLIDE_MS = 300;
-var wait = (ms) => new Promise((done) => setTimeout(done, ms));
-async function leaveScreensaver(host, root) {
+var STEP_MS = 250;
+var EASE = "ease-in-out";
+function play(el, frames, ms) {
+  if (!el || !el.animate || ms <= 0) return Promise.resolve(null);
+  const a = el.animate(frames, { duration: ms, easing: EASE, fill: "forwards" });
+  return a.finished.then(() => a, () => a);
+}
+function reachFrames(reach, out) {
+  const wide = `calc(-1 * (${reach}))`;
+  return out ? [{ marginRight: "0px" }, { marginRight: wide }] : [{ marginRight: wide }, { marginRight: "0px" }];
+}
+function sizeOf(el) {
+  const cs = getComputedStyle(el);
+  return { width: `${el.getBoundingClientRect().width}px`, paddingLeft: cs.paddingLeft, paddingRight: cs.paddingRight };
+}
+var FOLDED = { width: "0px", paddingLeft: "0px", paddingRight: "0px" };
+function settle(host, els, done) {
+  done();
+  els.forEach((el) => el && el.getAnimations && el.getAnimations().forEach((a) => a.cancel()));
+  els.forEach((el) => el && el.style && (el.style.overflow = ""));
+}
+async function toScreensaver(host, root, reach) {
+  const strip = root.querySelector(".strip");
+  if (!strip) return;
+  const sides = [...root.querySelectorAll(".side[data-fold]")];
+  const big = root.querySelector(".big-clock");
+  await Promise.all(sides.map((s) => play(s, [{ opacity: 1 }, { opacity: 0 }], STEP_MS)));
+  sides.forEach((s) => s.style.overflow = "hidden");
+  const widen = sides.map((s) => play(s, [{ ...sizeOf(s), opacity: 0 }, { ...FOLDED, opacity: 0 }], STEP_MS));
+  if (reach) widen.push(play(host, reachFrames(reach, true), STEP_MS));
+  await Promise.all(widen);
+  if (big) {
+    const target = big.style.getPropertyValue("--big-clock-opacity") || "0.8";
+    await play(big, [{ opacity: 0 }, { opacity: target }], STEP_MS);
+  }
+  settle(host, [...sides, big, host], () => {
+    strip.classList.add("ss");
+    if (reach) host.style.marginRight = `calc(-1 * (${reach}))`;
+  });
+}
+async function toAwake(host, root, reach, firstMs = STEP_MS) {
+  const strip = root.querySelector(".strip");
+  if (!strip) return;
+  const sides = [...root.querySelectorAll(".side[data-fold]")];
   const big = root.querySelector(".big-clock");
   if (big) {
-    big.style.transition = `opacity ${FADE_MS}ms ease-in`;
-    big.style.opacity = "0";
-    await wait(FADE_MS);
+    const from = getComputedStyle(big).opacity;
+    await play(big, [{ opacity: from }, { opacity: 0 }], firstMs);
   }
-  host.style.transition = `margin-right ${SLIDE_MS}ms ease-in-out`;
-  host.style.marginRight = "";
-  await wait(SLIDE_MS);
-  host.style.transition = "";
-}
-function fadeInClock(root) {
-  const clock = root.querySelector(".big-clock, .clock");
-  if (clock) clock.classList.add("fade-in");
+  sides.forEach((s) => s.style.overflow = "hidden");
+  strip.classList.remove("ss");
+  const sizes = sides.map(sizeOf);
+  const narrow = sides.map((s, i) => play(s, [{ ...FOLDED, opacity: 0 }, { ...sizes[i], opacity: 0 }], STEP_MS));
+  if (reach) narrow.push(play(host, reachFrames(reach, false), STEP_MS));
+  await Promise.all(narrow);
+  await Promise.all(sides.map((s, i) => play(s, [{ ...sizes[i], opacity: 0 }, { ...sizes[i], opacity: 1 }], STEP_MS)));
+  settle(host, [...sides, big, host], () => {
+    host.style.marginRight = "";
+  });
 }
 
 // src/display/clock-ticker.js
@@ -505,7 +570,15 @@ var StatusStripCard = class extends HTMLElement {
   }
   connectedCallback() {
     this._timer = setInterval(() => this._render(true), REDRAW_EVERY_MS);
-    this._stopMode = watchMode(() => this._render(true));
+    this._stopMode = watchMode(() => {
+      this._stopping = null;
+      this._render(true);
+    });
+    this._stopStopping = watchStopping((seconds) => {
+      if (this._mode !== "screensaver") return;
+      this._stopping = Math.round(seconds * 1e3);
+      this._render(true);
+    });
     this._stopTicker = startTicker(
       () => this.shadowRoot,
       () => this._clockText(),
@@ -515,6 +588,7 @@ var StatusStripCard = class extends HTMLElement {
   disconnectedCallback() {
     clearInterval(this._timer);
     if (this._stopMode) this._stopMode();
+    if (this._stopStopping) this._stopStopping();
     if (this._stopTicker) this._stopTicker();
   }
   _clockText() {
@@ -534,6 +608,19 @@ var StatusStripCard = class extends HTMLElement {
   static getStubConfig() {
     return {};
   }
+  // Animate the drawn strip into the new mode, then redraw in that mode.
+  _animate(mode, cfg) {
+    this._busy = true;
+    const reach = cfg.screensaver && cfg.screensaver.reach_right;
+    const root = this.shadowRoot;
+    const run = mode === "screensaver" ? toScreensaver(this, root, reach) : toAwake(this, root, reach, this._stopping || void 0);
+    run.catch(() => {
+    }).then(() => {
+      this._busy = false;
+      this._mode = mode;
+      this._render(true);
+    });
+  }
   _render(force) {
     const hass = this._hass;
     if (!hass || !this.shadowRoot) return;
@@ -543,17 +630,11 @@ var StatusStripCard = class extends HTMLElement {
     } catch (e) {
       cfg = this._own;
     }
-    const mode = currentMode(this, cfg);
-    if (this._leaving) return;
+    if (this._busy) return;
+    const mode = this._stopping !== null && this._stopping !== void 0 ? "awake" : currentMode(this, cfg);
     const prev = this._mode;
-    if (prev === "screensaver" && mode === "awake") {
-      this._leaving = true;
-      leaveScreensaver(this, this.shadowRoot).then(() => {
-        this._leaving = false;
-        this._mode = "awake";
-        this._render(true);
-        fadeInClock(this.shadowRoot);
-      });
+    if (prev && prev !== mode && this.shadowRoot.querySelector(".strip")) {
+      this._animate(mode, modeConfig(cfg, mode));
       return;
     }
     this._mode = mode;
@@ -566,7 +647,6 @@ var StatusStripCard = class extends HTMLElement {
     if (!force && html === this._sig) return;
     this._sig = html;
     this.shadowRoot.innerHTML = `<style>${STYLE}</style>${html}`;
-    if (prev && prev !== mode) fadeInClock(this.shadowRoot);
     this.shadowRoot.querySelectorAll("[data-tap]").forEach(
       (el) => el.addEventListener("click", (ev) => {
         ev.stopPropagation();
@@ -803,18 +883,18 @@ function pillPanel(editor, prefix, list, p, i) {
 
 // src/editor/pill-lists.js
 function pillLists(editor, root, owner, prefix) {
-  for (const side of ["left", "right"]) {
+  for (const side2 of ["left", "right"]) {
     const h = document.createElement("h4");
-    h.textContent = side === "left" ? "Left (informative)" : "Right (needs attention)";
+    h.textContent = side2 === "left" ? "Left (informative)" : "Right (needs attention)";
     root.append(h);
-    const list = owner[side] = owner[side] || [];
-    list.forEach((p, i) => root.append(pillPanel(editor, `${prefix}-${side}`, list, p, i)));
+    const list = owner[side2] = owner[side2] || [];
+    list.forEach((p, i) => root.append(pillPanel(editor, `${prefix}-${side2}`, list, p, i)));
     const add = document.createElement("button");
     add.className = "add";
     add.textContent = "+ Add pill";
     add.addEventListener("click", () => {
       list.push({ colour: "quiet", icon: "mdi:information-outline" });
-      editor._open[`${prefix}-${side}${list.length - 1}`] = true;
+      editor._open[`${prefix}-${side2}${list.length - 1}`] = true;
       editor._sharedChanged();
     });
     root.append(add);
@@ -926,12 +1006,13 @@ function clockPanel(editor, root, shared) {
   const data = { ...clock, ss_only: shared.screensaver && shared.screensaver.only || "weather" };
   root.append(
     editor._form(SCHEMA, data, LABELS, (v) => {
-      const next = {};
+      const next = { ...clock };
+      ["show", "seconds", "ampm", "size", "opacity"].forEach((k) => delete next[k]);
       ["show", "seconds", "ampm"].forEach((k) => v[k] && (next[k] = true));
       if (v.size) next.size = v.size;
       if (v.opacity !== void 0 && v.opacity !== "") next.opacity = v.opacity;
       shared.clock = next;
-      shared.screensaver = { only: v.ss_only || "weather" };
+      shared.screensaver = { ...shared.screensaver || {}, only: v.ss_only || "weather" };
       editor._sharedChanged(false);
     })
   );

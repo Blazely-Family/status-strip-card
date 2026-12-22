@@ -8,10 +8,17 @@ export const STYLE = `
    and centre the 38px pills in it. */
 :host { display: flex; align-items: center; height: 100%; min-height: 38px; overflow: visible; }
 .strip { flex: 1 1 auto; min-width: 0;
-  display: flex; align-items: center; gap: 8px; min-height: 38px;
+  display: flex; align-items: center; gap: 0; min-height: 38px;
   font-family: var(--ha-font-family-body, var(--paper-font-body1_-_font-family, inherit));
 }
 .spacer { flex: 1 1 0; min-width: 0; }
+/* Side groups: spacing lives in their padding (not the strip's gap) so a
+   folded group takes no room at all. In the screensaver (.ss) the groups
+   marked data-fold fold to nothing; mode-transition.js animates the change. */
+.side { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; min-width: 0; box-sizing: border-box; }
+.side.left { padding-right: 8px; }
+.side.right, .side.clock-side.inline { padding-left: 8px; }
+.strip.ss .side[data-fold] { width: 0; padding: 0; opacity: 0; overflow: hidden; pointer-events: none; }
 .pill {
   display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 6px; box-sizing: border-box;
   border-radius: var(--status-strip-pill-radius, 12px);
@@ -74,9 +81,8 @@ ha-icon.hum { color: #4aa3ff; }
 .big-clock { position: absolute; right: 0; top: calc(100% + var(--status-strip-clock-gap, 12px));
   color: #fff; font-weight: 500; line-height: 0.773; white-space: nowrap; pointer-events: none;
   font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
-  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.6), 0 2px 4px rgba(0, 0, 0, 0.9); }
-/* Added by mode-transition.js only when the mode changes, so redraws don't blink. */
-.fade-in { animation: clock-in 250ms ease-out; }
-@keyframes clock-in { from { opacity: 0; } }
+  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.6), 0 2px 4px rgba(0, 0, 0, 0.9);
+  opacity: 0; }
+.strip.ss .big-clock { opacity: var(--big-clock-opacity, 0.8); }
 @keyframes belt { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
 `;
