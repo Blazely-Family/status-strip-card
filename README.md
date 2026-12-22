@@ -30,7 +30,7 @@ status_strip:
   room_temperature: sensor.{room}_average_temperature   # default
   room_humidity: sensor.{room}_average_humidity         # default
   # The time at the right end of the strip. In a WallPanel screensaver the
-  # strip drops to the weather bar and shows the time large under its right end.
+  # strip folds down to the weather bar and shows the time large under its right end.
   clock:
     show: true
     seconds: false       # default
@@ -77,6 +77,23 @@ quiet_old_warnings:    # optional: while this show test passes (e.g. the panel i
   state: night                        # hidden; one issued after that still shows
 debug: true            # optional: show every pill with sample values
 ```
+
+### Screensaver transition
+
+The strip is one set of elements in both modes; only its width changes. The
+pill groups that the screensaver hides fold to nothing instead of being
+redrawn, so the weather bar stays the same bar.
+
+- Into the screensaver: the hidden pills fade out, the bar widens (folding
+  those groups away and reaching right), then the big clock fades in.
+- Out of the screensaver: the big clock fades out, the bar narrows back, then
+  the pills and small clock fade in.
+
+With the WallPanel fork, the card trusts WallPanel's own screensaver media
+query rather than the slower `--wallpanel-screensaver` fade, and starts the
+exit as soon as WallPanel announces it with a `wallpanel-screensaver-stopping`
+window event (`detail.switchTime`, seconds), so the big clock fades out with
+the screensaver. Without that event the exit starts when the mode flips.
 
 ### Rooms
 
@@ -171,7 +188,7 @@ src/
     display-mode.js        awake or screensaver (WallPanel), and change events
     mode-config.js         what each mode shows (screensaver: weather + big clock)
     screensaver-reach.js   how far the strip stretches right in the screensaver
-    mode-transition.js     fades and slides when the mode changes
+    mode-transition.js     the change between modes, in three steps each way
     quiet-warnings.js      hides a warning older than a quiet period (e.g. night)
     clock-ticker.js        updates the clock text each minute without a redraw
   pills/                   one file per thing drawn in the strip

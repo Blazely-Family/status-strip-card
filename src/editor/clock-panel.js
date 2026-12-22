@@ -44,12 +44,15 @@ export function clockPanel(editor, root, shared) {
   const data = { ...clock, ss_only: (shared.screensaver && shared.screensaver.only) || "weather" };
   root.append(
     editor._form(SCHEMA, data, LABELS, (v) => {
-      const next = {};
+      // Start from the current settings so keys this form doesn't edit (e.g.
+      // clock.beside, screensaver.reach_right) are kept.
+      const next = { ...clock };
+      ["show", "seconds", "ampm", "size", "opacity"].forEach((k) => delete next[k]);
       ["show", "seconds", "ampm"].forEach((k) => v[k] && (next[k] = true));
       if (v.size) next.size = v.size;
       if (v.opacity !== undefined && v.opacity !== "") next.opacity = v.opacity;
       shared.clock = next;
-      shared.screensaver = { only: v.ss_only || "weather" };
+      shared.screensaver = { ...(shared.screensaver || {}), only: v.ss_only || "weather" };
       editor._sharedChanged(false);
     })
   );

@@ -1,37 +1,60 @@
-// Tests for mode-transition, with small stand-ins for the DOM.
+// Tests for mode-transition and the one-strip layout, with small stand-ins for
+// the DOM (no animate(), so each step finishes at once). No house data.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { leaveScreensaver, fadeInClock, FADE_MS } from "../src/display/mode-transition.js";
+import { toScreensaver, toAwake } from "../src/display/mode-transition.js";
+import { stripLayout } from "../src/card/strip-layout.js";
+import { modeConfig } from "../src/display/mode-config.js";
 
-const el = (style = {}) => {
+globalThis.getComputedStyle = () => ({ opacity: "0.7", paddingLeft: "8px", paddingRight: "0px" });
+
+const el = () => {
   const classes = new Set();
-  return { style, classList: { add: (c) => classes.add(c), has: (c) => classes.has(c) } };
+  return {
+    style: { getPropertyValue: () => "0.7" },
+    classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c), has: (c) => classes.has(c) },
+    getBoundingClientRect: () => ({ width: 120 }),
+  };
 };
-const rootWith = (map) => ({ querySelector: (sel) => sel.split(", ").map((s) => map[s]).find(Boolean) || null });
+const fakeRoot = () => {
+  const strip = el();
+  const sides = [el(), el()];
+  const big = el();
+  return {
+    strip,
+    sides,
+    root: {
+      querySelector: (s) => (s === ".strip" ? strip : s === ".big-clock" ? big : null),
+      querySelectorAll: () => sides,
+    },
+  };
+};
 
-test("leaving fades the big clock first, then slides the strip back", async () => {
-  const big = el({ opacity: "0.7" });
-  const host = el({ marginRight: "calc(-1 * (100px))" });
-  const done = leaveScreensaver(host, rootWith({ ".big-clock": big }));
-  assert.equal(big.style.opacity, "0");
-  assert.match(big.style.transition, /opacity/);
-  assert.equal(host.style.marginRight, "calc(-1 * (100px))", "strip waits for the fade");
-  await new Promise((r) => setTimeout(r, FADE_MS + 20));
-  assert.equal(host.style.marginRight, "");
-  assert.match(host.style.transition, /margin-right/);
-  await done;
-  assert.equal(host.style.transition, "");
+test("into the screensaver: strip gets the ss class and its reach", async () => {
+  const { strip, root } = fakeRoot();
+  const host = el();
+  await toScreensaver(host, root, "100px");
+  assert.ok(strip.classList.has("ss"));
+  assert.equal(host.style.marginRight, "calc(-1 * (100px))");
 });
 
-test("leaving without a big clock still slides back", async () => {
-  const host = el({ marginRight: "calc(-1 * (100px))" });
-  await leaveScreensaver(host, rootWith({}));
+test("out of the screensaver: ss class and reach are cleared", async () => {
+  const { strip, root } = fakeRoot();
+  strip.classList.add("ss");
+  const host = el();
+  host.style.marginRight = "calc(-1 * (100px))";
+  await toAwake(host, root, "100px", 300);
+  assert.ok(!strip.classList.has("ss"));
   assert.equal(host.style.marginRight, "");
 });
 
-test("the clock now showing fades in", () => {
-  const small = el();
-  fadeInClock(rootWith({ ".clock": small }));
-  assert.ok(small.classList.has("fade-in"));
-  fadeInClock(rootWith({})); // no clock: nothing happens
+test("layout: one weather bar in both modes; only the ss class differs", () => {
+  const hass = { states: { "sensor.w": { state: "Strong wind", attributes: {} } } };
+  const cfg = { weather: { text: "sensor.w" }, right: [], left: [], clock: { show: true } };
+  const awake = stripLayout(hass, modeConfig(cfg, "awake"), null, "8:05");
+  const ss = stripLayout(hass, modeConfig(cfg, "screensaver"), null, "8:05");
+  assert.equal((awake.match(/class="weather/g) || []).length, 1);
+  assert.equal(ss.replace(' ss"', '"'), awake);
+  assert.match(awake, /class="side clock-side inline" data-fold/);
+  assert.match(awake, /class="big-clock"/);
 });

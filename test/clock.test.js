@@ -20,24 +20,25 @@ test("clock: 24-hour setting", () => {
   assert.equal(clockText(d, { language: "en-AU", time_format: "24" }, {}), "20:05");
 });
 
-test("mode: screensaver shows weather and the big clock by default", () => {
+test("mode: by default the screensaver folds both sides (weather bar and big clock stay)", () => {
   const c = modeConfig({ clock: { show: true } }, "screensaver");
-  assert.equal(c.only, "weather");
-  assert.equal(c.bigClock, true);
+  assert.equal(c.screensaverMode, true);
+  assert.deepEqual(c.fold, { left: true, right: true });
 });
 
-test("mode: screensaver 'all' keeps the full strip; awake is unchanged", () => {
-  assert.equal(modeConfig({ screensaver: { only: "all" } }, "screensaver").only, undefined);
+test("mode: 'left' keeps the left side, 'all' folds nothing; awake keeps the card's own trim", () => {
+  assert.deepEqual(modeConfig({ screensaver: { only: "left" } }, "screensaver").fold, { left: false, right: true });
+  assert.deepEqual(modeConfig({ screensaver: { only: "all" } }, "screensaver").fold, { left: false, right: false });
   const awake = modeConfig({ only: "left" }, "awake");
   assert.equal(awake.only, "left");
-  assert.equal(awake.bigClock, false);
+  assert.equal(awake.screensaverMode, false);
 });
 
 test("clock pill: off unless shown; big one carries size and opacity", () => {
   assert.equal(clockPill("8:05", undefined, false), "");
   assert.match(clockPill("8:05", { show: true }, false), /class="pill clock"/);
   const big = clockPill("8:05", { show: true, size: "200px", opacity: 0.5 }, true);
-  assert.match(big, /font-size:200px;opacity:0.5/);
+  assert.match(big, /font-size:200px;--big-clock-opacity:0.5/);
 });
 
 test("clock pill: beside puts the small clock outside the strip", () => {

@@ -1,6 +1,7 @@
 /*
  * clock-pill: the time, at the right end of the strip, or large under the
- * strip's right end in the screensaver.
+ * strip's right end in the screensaver (drawn always, shown only in the
+ * screensaver; see styles.js).
  * In: text (from clock-format.js), the clock config ({ show, size, opacity,
  *     tap? }) and big (true in the screensaver). `size` is the big clock's
  *     font size (CSS length, default 300px; the digits are ~0.74 of it); `opacity` its opacity (0.8).
@@ -20,5 +21,5 @@ export function clockPill(text, clock, big) {
   }
   const size = esc(clock.size || "300px");
   const opacity = Number.isFinite(+clock.opacity) ? +clock.opacity : 0.8;
-  return `<div class="big-clock" style="font-size:${size};opacity:${opacity}">${t}</div>`;
+  return `<div class="big-clock" style="font-size:${size};--big-clock-opacity:${opacity}">${t}</div>`;
 }
