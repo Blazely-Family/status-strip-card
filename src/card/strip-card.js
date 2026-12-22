@@ -16,6 +16,7 @@ import { STYLE } from "./styles.js";
 import { currentMode, watchMode } from "../display/display-mode.js";
 import { modeConfig } from "../display/mode-config.js";
 import { quietWarnings } from "../display/quiet-warnings.js";
+import { reachMargin } from "../display/screensaver-reach.js";
 import { startTicker } from "../display/clock-ticker.js";
 import { clockText } from "../logic/clock-format.js";
 
@@ -95,7 +96,9 @@ export class StatusStripCard extends HTMLElement {
     } catch (e) {
       cfg = this._own;
     }
-    cfg = modeConfig(cfg, currentMode(this, cfg));
+    const mode = currentMode(this, cfg);
+    cfg = modeConfig(cfg, mode);
+    this.style.marginRight = reachMargin(cfg, mode);
     cfg = quietWarnings(hass, cfg);
     this._cfg = cfg;
     const room = cfg.only === "weather" ? null : pickRoom(hass, cfg, this._memo);

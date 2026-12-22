@@ -42,6 +42,8 @@ status_strip:
       gap: 14px
   screensaver:
     only: weather        # weather (default) | left | all
+    reach_right: 100px   # optional: stretch this far past the right edge in the screensaver
+                         #   (e.g. over a side navbar it hides); the rest of the page doesn't move
   weather:
     show: { entity: binary_sensor.example_warning_active, state: "on" }
     text: sensor.example_warning_text
@@ -168,6 +170,7 @@ src/
   display/                 which look the strip takes, and keeping time
     display-mode.js        awake or screensaver (WallPanel), and change events
     mode-config.js         what each mode shows (screensaver: weather + big clock)
+    screensaver-reach.js   how far the strip stretches right in the screensaver
     quiet-warnings.js      hides a warning older than a quiet period (e.g. night)
     clock-ticker.js        updates the clock text each minute without a redraw
   pills/                   one file per thing drawn in the strip
