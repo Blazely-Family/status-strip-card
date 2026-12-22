@@ -17,6 +17,7 @@ import { currentMode, watchMode } from "../display/display-mode.js";
 import { modeConfig } from "../display/mode-config.js";
 import { quietWarnings } from "../display/quiet-warnings.js";
 import { reachMargin } from "../display/screensaver-reach.js";
+import { leaveScreensaver, fadeInClock } from "../display/mode-transition.js";
 import { startTicker } from "../display/clock-ticker.js";
 import { clockText } from "../logic/clock-format.js";
 
@@ -97,6 +98,20 @@ export class StatusStripCard extends HTMLElement {
       cfg = this._own;
     }
     const mode = currentMode(this, cfg);
+    if (this._leaving) return;
+    const prev = this._mode;
+    if (prev === "screensaver" && mode === "awake") {
+      // Animate out of the screensaver first, then draw the awake strip.
+      this._leaving = true;
+      leaveScreensaver(this, this.shadowRoot).then(() => {
+        this._leaving = false;
+        this._mode = "awake";
+        this._render(true);
+        fadeInClock(this.shadowRoot);
+      });
+      return;
+    }
+    this._mode = mode;
     cfg = modeConfig(cfg, mode);
     this.style.marginRight = reachMargin(cfg, mode);
     cfg = quietWarnings(hass, cfg);
@@ -106,6 +121,7 @@ export class StatusStripCard extends HTMLElement {
     if (!force && html === this._sig) return;
     this._sig = html;
     this.shadowRoot.innerHTML = `<style>${STYLE}</style>${html}`;
+    if (prev && prev !== mode) fadeInClock(this.shadowRoot);
     this.shadowRoot.querySelectorAll("[data-tap]").forEach((el) =>
       el.addEventListener("click", (ev) => {
         ev.stopPropagation();

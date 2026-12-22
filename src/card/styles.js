@@ -74,8 +74,9 @@ ha-icon.hum { color: #4aa3ff; }
 .big-clock { position: absolute; right: 0; top: calc(100% + var(--status-strip-clock-gap, 12px));
   color: #fff; font-weight: 500; line-height: 0.773; white-space: nowrap; pointer-events: none;
   font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
-  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.6), 0 2px 4px rgba(0, 0, 0, 0.9);
-  animation: clock-in 250ms ease-out; }
+  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.6), 0 2px 4px rgba(0, 0, 0, 0.9); }
+/* Added by mode-transition.js only when the mode changes, so redraws don't blink. */
+.fade-in { animation: clock-in 250ms ease-out; }
 @keyframes clock-in { from { opacity: 0; } }
 @keyframes belt { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
 `;

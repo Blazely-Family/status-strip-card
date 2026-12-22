@@ -1,7 +1,7 @@
 /* status-strip-card: built from src/ by 'npm run build'. Edit src/, not this file. */
 
 // src/shared/version.js
-var VERSION = "0.16.0";
+var VERSION = "0.16.1";
 
 // src/shared/lovelace.js
 function getLovelace() {
@@ -363,8 +363,9 @@ ha-icon.hum { color: #4aa3ff; }
 .big-clock { position: absolute; right: 0; top: calc(100% + var(--status-strip-clock-gap, 12px));
   color: #fff; font-weight: 500; line-height: 0.773; white-space: nowrap; pointer-events: none;
   font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
-  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.6), 0 2px 4px rgba(0, 0, 0, 0.9);
-  animation: clock-in 250ms ease-out; }
+  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.6), 0 2px 4px rgba(0, 0, 0, 0.9); }
+/* Added by mode-transition.js only when the mode changes, so redraws don't blink. */
+.fade-in { animation: clock-in 250ms ease-out; }
 @keyframes clock-in { from { opacity: 0; } }
 @keyframes belt { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
 `;
@@ -422,6 +423,28 @@ function reachMargin(cfg, mode) {
   const reach = cfg && cfg.screensaver && cfg.screensaver.reach_right;
   if (mode !== "screensaver" || !reach) return "";
   return `calc(-1 * (${String(reach)}))`;
+}
+
+// src/display/mode-transition.js
+var LEAVE_MS = 300;
+function leaveScreensaver(host, root) {
+  const big = root.querySelector(".big-clock");
+  if (big) {
+    big.style.transition = `opacity ${LEAVE_MS}ms ease-in`;
+    big.style.opacity = "0";
+  }
+  host.style.transition = `margin-right ${LEAVE_MS}ms ease-in-out`;
+  host.style.marginRight = "";
+  return new Promise(
+    (done) => setTimeout(() => {
+      host.style.transition = "";
+      done();
+    }, LEAVE_MS)
+  );
+}
+function fadeInClock(root) {
+  const clock = root.querySelector(".big-clock, .clock");
+  if (clock) clock.classList.add("fade-in");
 }
 
 // src/display/clock-ticker.js
@@ -522,6 +545,19 @@ var StatusStripCard = class extends HTMLElement {
       cfg = this._own;
     }
     const mode = currentMode(this, cfg);
+    if (this._leaving) return;
+    const prev = this._mode;
+    if (prev === "screensaver" && mode === "awake") {
+      this._leaving = true;
+      leaveScreensaver(this, this.shadowRoot).then(() => {
+        this._leaving = false;
+        this._mode = "awake";
+        this._render(true);
+        fadeInClock(this.shadowRoot);
+      });
+      return;
+    }
+    this._mode = mode;
     cfg = modeConfig(cfg, mode);
     this.style.marginRight = reachMargin(cfg, mode);
     cfg = quietWarnings(hass, cfg);
@@ -531,6 +567,7 @@ var StatusStripCard = class extends HTMLElement {
     if (!force && html === this._sig) return;
     this._sig = html;
     this.shadowRoot.innerHTML = `<style>${STYLE}</style>${html}`;
+    if (prev && prev !== mode) fadeInClock(this.shadowRoot);
     this.shadowRoot.querySelectorAll("[data-tap]").forEach(
       (el) => el.addEventListener("click", (ev) => {
         ev.stopPropagation();
