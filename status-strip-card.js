@@ -1,7 +1,7 @@
 /* status-strip-card: built from src/ by 'npm run build'. Edit src/, not this file. */
 
 // src/shared/version.js
-var VERSION = "0.15.1";
+var VERSION = "0.16.0";
 
 // src/shared/lovelace.js
 function getLovelace() {
@@ -417,6 +417,13 @@ function quietWarnings(hass, cfg) {
   return { ...cfg, weather: void 0 };
 }
 
+// src/display/screensaver-reach.js
+function reachMargin(cfg, mode) {
+  const reach = cfg && cfg.screensaver && cfg.screensaver.reach_right;
+  if (mode !== "screensaver" || !reach) return "";
+  return `calc(-1 * (${String(reach)}))`;
+}
+
 // src/display/clock-ticker.js
 function startTicker(getRoot, getText, everySecond) {
   let timer = null;
@@ -514,7 +521,9 @@ var StatusStripCard = class extends HTMLElement {
     } catch (e) {
       cfg = this._own;
     }
-    cfg = modeConfig(cfg, currentMode(this, cfg));
+    const mode = currentMode(this, cfg);
+    cfg = modeConfig(cfg, mode);
+    this.style.marginRight = reachMargin(cfg, mode);
     cfg = quietWarnings(hass, cfg);
     this._cfg = cfg;
     const room = cfg.only === "weather" ? null : pickRoom(hass, cfg, this._memo);
