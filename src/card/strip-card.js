@@ -131,7 +131,7 @@ export class StatusStripCard extends HTMLElement {
     this._mode = mode;
     cfg = modeConfig(cfg, mode);
     this.style.marginRight = reachMargin(cfg, mode);
-    cfg = quietWarnings(hass, cfg);
+    cfg = quietWarnings(hass, cfg, this._memo);
     this._cfg = cfg;
     const room = cfg.only === "weather" ? null : pickRoom(hass, cfg, this._memo);
     const html = stripLayout(hass, cfg, room, this._clockText());
