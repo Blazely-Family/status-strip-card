@@ -1,7 +1,7 @@
 /* status-strip-card: built from src/ by 'npm run build'. Edit src/, not this file. */
 
 // src/shared/version.js
-var VERSION = "0.17.0";
+var VERSION = "0.17.1";
 
 // src/shared/lovelace.js
 function getLovelace() {
@@ -226,7 +226,7 @@ function weatherBar(hass, w, debug) {
   try {
     if (!debug && !passes(hass, w.show)) return "";
     const st = hass.states[w.text];
-    let text = st && (w.attribute ? st.attributes[w.attribute] : st.state);
+    let text = w.text_value || st && (w.attribute ? st.attributes[w.attribute] : st.state);
     if (debug && (!text || EMPTY.includes(String(text)))) text = "DEBUG: sample weather warning";
     if (!text || EMPTY.includes(String(text))) return "";
     const reps = Math.max(2, Math.floor(220 / (String(text).length + 7)) + 1);
@@ -430,16 +430,40 @@ function modeConfig(cfg, mode) {
 }
 
 // src/display/quiet-warnings.js
-function quietWarnings(hass, cfg) {
+function quietWarnings(hass, cfg, memo = {}) {
   const q = cfg && cfg.quiet_old_warnings;
-  if (!q || !cfg.weather || !passes(hass, q)) return cfg;
+  if (!q || !cfg.weather || !passes(hass, q)) {
+    memo.quiet = void 0;
+    return cfg;
+  }
   const since = hass.states[q.entity];
   const warning = hass.states[cfg.weather.text];
   if (!since || !warning) return cfg;
   const began = Date.parse(since.last_changed);
-  const issued = Date.parse(warning.last_changed);
-  if (issued > began) return cfg;
-  return { ...cfg, weather: void 0 };
+  const list = warning.attributes && warning.attributes[q.warnings_attribute || "warnings"];
+  if (!Array.isArray(list)) {
+    if (Date.parse(warning.last_changed) > began) return cfg;
+    return { ...cfg, weather: void 0 };
+  }
+  const fresh = newWarnings(list, began, q.new_phases || ["NEW"], periodMemo(memo, began));
+  if (!fresh.length) return { ...cfg, weather: void 0 };
+  const text = fresh.map((w) => w.headline || w.title).filter(Boolean).join(" \u2022 ");
+  return { ...cfg, weather: { ...cfg.weather, text_value: text || void 0 } };
+}
+function periodMemo(memo, began) {
+  if (!memo.quiet || memo.quiet.began !== began) memo.quiet = { began, shown: /* @__PURE__ */ new Set() };
+  return memo.quiet;
+}
+function newWarnings(list, began, phases, period) {
+  return list.filter((w) => {
+    if (!w) return false;
+    const id = w.key || w.headline;
+    if (id && period.shown.has(id)) return true;
+    const issued = Date.parse(w.issued);
+    const isNew = issued > began && (!w.phase || phases.includes(w.phase));
+    if (isNew && id) period.shown.add(id);
+    return isNew;
+  });
 }
 
 // src/display/screensaver-reach.js
@@ -640,7 +664,7 @@ var StatusStripCard = class extends HTMLElement {
     this._mode = mode;
     cfg = modeConfig(cfg, mode);
     this.style.marginRight = reachMargin(cfg, mode);
-    cfg = quietWarnings(hass, cfg);
+    cfg = quietWarnings(hass, cfg, this._memo);
     this._cfg = cfg;
     const room = cfg.only === "weather" ? null : pickRoom(hass, cfg, this._memo);
     const html = stripLayout(hass, cfg, room, this._clockText());

@@ -74,9 +74,23 @@ strip: status_strip    # optional: name of the shared block
 mode: screensaver      # optional: pin the look (awake | screensaver), e.g. a night view
 quiet_old_warnings:    # optional: while this show test passes (e.g. the panel is in night mode),
   entity: sensor.example_panel_mode   # a weather warning that was already up when it began stays
-  state: night                        # hidden; one issued after that still shows
+  state: night                        # hidden; one first issued after that still shows
+  # warnings_attribute: warnings      # optional: list of warnings on the text entity
+  # new_phases: [NEW]                 # optional: phases that count as a new warning
 debug: true            # optional: show every pill with sample values
 ```
+
+### Quiet warnings at night
+
+With `quiet_old_warnings`, the weather bar stays hidden during the quiet period
+unless a warning arrives that is new since it began. When the warning text
+entity carries a list of warnings (each with `key`, `issued`, `phase` and
+`headline`), a warning is new when it was issued after the period began and
+its phase is in `new_phases` (default `NEW`). A renewal or update of an older
+warning, or one of several warnings expiring, doesn't bring the bar back. The
+bar shows only the new warnings' headlines, and a warning that has shown keeps
+showing until the period ends. Without such a list, the card falls back to
+the text entity's last change.
 
 ### Screensaver transition
 
@@ -189,7 +203,7 @@ src/
     mode-config.js         what each mode shows (screensaver: weather + big clock)
     screensaver-reach.js   how far the strip stretches right in the screensaver
     mode-transition.js     the change between modes, in three steps each way
-    quiet-warnings.js      hides a warning older than a quiet period (e.g. night)
+    quiet-warnings.js      at night, shows only warnings new since night began
     clock-ticker.js        updates the clock text each minute without a redraw
   pills/                   one file per thing drawn in the strip
     room-pill.js           room name, temperature, humidity
