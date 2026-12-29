@@ -20,6 +20,8 @@
  *      (or none) and, leaving, how long step 1 takes.
  * Out: a Promise that resolves when all three steps are done.
  */
+import { applyReach } from "./apply-reach.js";
+
 export const STEP_MS = 250;
 const EASE = "ease-in-out";
 
@@ -63,7 +65,7 @@ export async function toScreensaver(host, root, reach) {
   }
   settle(host, [...sides, big, host], () => {
     strip.classList.add("ss");
-    if (reach) host.style.marginRight = `calc(-1 * (${reach}))`;
+    if (reach) applyReach(host, `calc(-1 * (${reach}))`);
   });
 }
 
@@ -86,6 +88,6 @@ export async function toAwake(host, root, reach, firstMs = STEP_MS) {
   await Promise.all(narrow);
   await Promise.all(sides.map((s, i) => play(s, [{ ...sizes[i], opacity: 0 }, { ...sizes[i], opacity: 1 }], STEP_MS)));
   settle(host, [...sides, big, host], () => {
-    host.style.marginRight = "";
+    applyReach(host, "");
   });
 }

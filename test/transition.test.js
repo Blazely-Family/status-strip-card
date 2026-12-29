@@ -11,7 +11,12 @@ globalThis.getComputedStyle = () => ({ opacity: "0.7", paddingLeft: "8px", paddi
 const el = () => {
   const classes = new Set();
   return {
-    style: { getPropertyValue: () => "0.7" },
+    style: {
+      getPropertyValue: () => "0.7",
+      // margin-right only, as apply-reach.js sets it; the priority is kept to check it.
+      setProperty(name, value, priority) { if (name === "margin-right") { this.marginRight = value; this.marginPriority = priority; } },
+      removeProperty(name) { if (name === "margin-right") { this.marginRight = ""; this.marginPriority = ""; } },
+    },
     classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c), has: (c) => classes.has(c) },
     getBoundingClientRect: () => ({ width: 120 }),
   };
@@ -36,6 +41,7 @@ test("into the screensaver: strip gets the ss class and its reach", async () => 
   await toScreensaver(host, root, "100px");
   assert.ok(strip.classList.has("ss"));
   assert.equal(host.style.marginRight, "calc(-1 * (100px))");
+  assert.equal(host.style.marginPriority, "important");
 });
 
 test("out of the screensaver: ss class and reach are cleared", async () => {

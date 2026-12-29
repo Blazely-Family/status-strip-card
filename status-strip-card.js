@@ -1,7 +1,7 @@
 /* status-strip-card: built from src/ by 'npm run build'. Edit src/, not this file. */
 
 // src/shared/version.js
-var VERSION = "0.17.1";
+var VERSION = "0.17.2";
 
 // src/shared/lovelace.js
 function getLovelace() {
@@ -473,6 +473,13 @@ function reachMargin(cfg, mode) {
   return `calc(-1 * (${String(reach)}))`;
 }
 
+// src/display/apply-reach.js
+function applyReach(host, margin) {
+  if (!host || !host.style) return;
+  if (margin) host.style.setProperty("margin-right", margin, "important");
+  else host.style.removeProperty("margin-right");
+}
+
 // src/display/mode-transition.js
 var STEP_MS = 250;
 var EASE = "ease-in-out";
@@ -511,7 +518,7 @@ async function toScreensaver(host, root, reach) {
   }
   settle(host, [...sides, big, host], () => {
     strip.classList.add("ss");
-    if (reach) host.style.marginRight = `calc(-1 * (${reach}))`;
+    if (reach) applyReach(host, `calc(-1 * (${reach}))`);
   });
 }
 async function toAwake(host, root, reach, firstMs = STEP_MS) {
@@ -531,7 +538,7 @@ async function toAwake(host, root, reach, firstMs = STEP_MS) {
   await Promise.all(narrow);
   await Promise.all(sides.map((s, i) => play(s, [{ ...sizes[i], opacity: 0 }, { ...sizes[i], opacity: 1 }], STEP_MS)));
   settle(host, [...sides, big, host], () => {
-    host.style.marginRight = "";
+    applyReach(host, "");
   });
 }
 
@@ -663,7 +670,7 @@ var StatusStripCard = class extends HTMLElement {
     }
     this._mode = mode;
     cfg = modeConfig(cfg, mode);
-    this.style.marginRight = reachMargin(cfg, mode);
+    applyReach(this, reachMargin(cfg, mode));
     cfg = quietWarnings(hass, cfg, this._memo);
     this._cfg = cfg;
     const room = cfg.only === "weather" ? null : pickRoom(hass, cfg, this._memo);

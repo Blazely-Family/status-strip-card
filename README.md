@@ -202,6 +202,7 @@ src/
     display-mode.js        awake or screensaver (WallPanel), and change events
     mode-config.js         what each mode shows (screensaver: weather + big clock)
     screensaver-reach.js   how far the strip stretches right in the screensaver
+    apply-reach.js         puts that stretch on the card (as !important, for older WebViews)
     mode-transition.js     the change between modes, in three steps each way
     quiet-warnings.js      at night, shows only warnings new since night began
     clock-ticker.js        updates the clock text each minute without a redraw
